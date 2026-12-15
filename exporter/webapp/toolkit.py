@@ -99,8 +99,10 @@ def make_dpd_html(
                     only_suggestions = False
                     q = q.replace("'", "").replace("ṁ", "ṃ").strip()
 
-                    # ilike is only for case-insensitivity: escape % and _ so a
-                    # query like "%" matches itself, not every row
+                    # LIKE is case-insensitive in SQLite and the lookup_key index is
+                    # NOCASE: unlike ilike (lower(lookup_key) LIKE …), it uses the
+                    # index instead of scanning the 1.2M lookup rows. Escape % and _
+                    # so a query like "%" matches itself, not every row.
                     q_like = (
                         q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
                     )
@@ -108,8 +110,8 @@ def make_dpd_html(
                         db_session.query(Lookup)
                         .filter(
                             or_(
-                                Lookup.lookup_key.ilike(q_like, escape="\\"),
-                                Lookup.lookup_key.ilike(q_like + ".", escape="\\"),
+                                Lookup.lookup_key.like(q_like, escape="\\"),
+                                Lookup.lookup_key.like(q_like + ".", escape="\\"),
                             )
                         )
                         .all()
